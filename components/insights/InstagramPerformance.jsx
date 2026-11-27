@@ -231,15 +231,6 @@ export default function InstagramPerformance({ stats }) {
               value={formatCount(reelMetrics.averageReach)}
             />
             <Metric
-              label="Avg Story Views"
-              title={
-                stats?.storyAverage?.scope === "active"
-                  ? "Average recorded views per active Story with available insights, refreshed hourly while completed Story data is unavailable. Active Stories are still gaining views."
-                  : "Average last recorded views per expired Story with available insights"
-              }
-              value={formatCount(stats?.storyAverage?.views)}
-            />
-            <Metric
               label="Reels Watch Time"
               period="Hours"
               title="Total lifetime watch time across all published reels, including replays, in hours"

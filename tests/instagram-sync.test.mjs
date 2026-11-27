@@ -17,7 +17,6 @@ const profile = {
 test("fetches all Unified Login metrics for the configured Instagram account", async (t) => {
   const accountId = profile.user_id;
   const requests = t.mock.method(globalThis, "fetch", async (url) => {
-    if (url.pathname.endsWith("/stories")) return Response.json({ data: [] });
     if (url.pathname.endsWith("/media")) return Response.json({ data: [] });
     assert.equal(url.origin, "https://graph.facebook.com");
     if (url.pathname === `/v26.0/${accountId}`) {
@@ -49,11 +48,14 @@ test("fetches all Unified Login metrics for the configured Instagram account", a
   assert.equal(snapshot.followers, 300);
   assert.equal(snapshot.views, 2700);
   assert.deepEqual(snapshot.audience.gender, []);
-  assert.equal(requests.mock.callCount(), 39);
-  assert.equal(snapshot.stories.views, 0);
-  assert.equal(snapshot.stories.scope, "active");
-  assert.equal(snapshot.stories.observedAt, observedAt);
+  assert.equal(requests.mock.callCount(), 38);
   assert.equal(snapshot.performance.posts, 23);
+  assert.ok(!("stories" in snapshot));
+  assert.ok(
+    requests.mock.calls.every(
+      ({ arguments: [url] }) => !url.pathname.endsWith("/stories"),
+    ),
+  );
 });
 
 function insight(name, total_value) {
@@ -251,7 +253,7 @@ test("represents empty views and privacy-limited demographics as unavailable", a
   const snapshot = await fetchSnapshot("fixture-token", observedAt);
   assert.equal(snapshot.views, null);
   assert.deepEqual(snapshot.audience, { gender: [], ages: [], countries: [] });
-  assert.equal(requests.mock.callCount(), 36);
+  assert.equal(requests.mock.callCount(), 35);
   assert.equal(snapshot.performance.reach, null);
   assert.equal(snapshot.performance.engagementRate, null);
   assert.deepEqual(snapshot.performance.dailyReach, []);

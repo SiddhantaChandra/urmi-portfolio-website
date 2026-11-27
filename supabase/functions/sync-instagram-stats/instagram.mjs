@@ -348,71 +348,6 @@ export async function fetchReelPerformance(
   };
 }
 
-// Stories expire after 24 hours; these are current views, never a lifetime total.
-export async function fetchStoryPerformance(origin, accountId, token) {
-  const stories = new Set();
-  const cursors = new Set();
-  let after;
-  let complete = false;
-  for (let page = 0; page < 100; page++) {
-    const body = await graphRequest(
-      origin,
-      `/v26.0/${accountId}/stories`,
-      { fields: "id", limit: 100, ...(after ? { after } : {}) },
-      token,
-      "Instagram active Stories",
-    );
-    if (!Array.isArray(body?.data))
-      throw new SyncError("Invalid Instagram Stories response");
-    for (const story of body.data) {
-      if (typeof story?.id !== "string" || !/^\d+$/.test(story.id))
-        throw new SyncError("Invalid Instagram Story ID");
-      stories.add(story.id);
-    }
-    if (!body.paging?.next) {
-      complete = true;
-      break;
-    }
-    after = body.paging?.cursors?.after;
-    if (typeof after !== "string" || !after || cursors.has(after))
-      throw new SyncError("Invalid Instagram Stories cursor");
-    cursors.add(after);
-  }
-  if (!complete) return { views: null, scope: "active" };
-  const ids = [...stories];
-  const values = [];
-  for (let offset = 0; offset < ids.length; offset += 6) {
-    values.push(
-      ...(await Promise.all(
-        ids.slice(offset, offset + 6).map(async (id) => {
-          try {
-            const body = await graphRequest(
-              origin,
-              `/v26.0/${id}/insights`,
-              { metric: "views", period: "lifetime" },
-              token,
-              "Instagram Story views",
-            );
-            const metric = body?.data?.find((item) => item.name === "views");
-            const value = metric?.values?.[0]?.value;
-            return isCount(value) ? value : null;
-          } catch {
-            // Expiry, privacy limits, and failures never turn into zero views.
-            return null;
-          }
-        }),
-      )),
-    );
-  }
-  return {
-    views: values.every((value) => value !== null)
-      ? values.reduce((sum, value) => sum + value, 0)
-      : null,
-    count: ids.length,
-    scope: "active",
-  };
-}
-
 // Traverse only our fixed media endpoint; never follow a token-bearing paging URL.
 export async function fetchPostAverages(
   origin,
@@ -866,7 +801,6 @@ export async function fetchSnapshot(
     postAverages,
     totals,
     dailyReach,
-    stories,
     ...demographics
   ] = await Promise.all([
     graphRequest(
@@ -939,10 +873,6 @@ export async function fetchSnapshot(
       accessToken,
       "Instagram daily reach",
     ),
-    fetchStoryPerformance(origin, resolvedId, accessToken).catch(() => ({
-      views: null,
-      scope: "active",
-    })),
     ...dimensions.map((dimension) =>
       account.followers_count < 100
         ? { data: [] }
@@ -1018,7 +948,6 @@ export async function fetchSnapshot(
     defaultPerformancePeriod: "lifetime",
     followers: account.followers_count,
     reels: reels ?? { ...unavailableReels },
-    stories: { ...stories, observedAt },
     views: counts.views,
     viewWindow: performance.window,
     performance: { ...performance, performanceHistory },

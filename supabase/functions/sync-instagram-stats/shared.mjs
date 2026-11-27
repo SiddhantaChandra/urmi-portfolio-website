@@ -22,8 +22,7 @@ export async function callDatabase(operation, args = {}) {
       signal: AbortSignal.timeout(6000),
     });
     if (!response.ok) throw new Error();
-    return operation === "publish_instagram_mediakit_stats" ||
-      operation === "save_instagram_story_views"
+    return operation === "publish_instagram_mediakit_stats"
       ? null
       : await response.json();
   } catch {

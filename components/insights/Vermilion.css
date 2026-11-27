@@ -756,7 +756,7 @@
   margin-top: 58px;
 }
 .vi-press-summary dl.vi-reel-metrics {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   margin-top: 28px;
 }
 .vi-reel-metrics dd {
@@ -1191,6 +1191,9 @@
   }
   .vi-press-summary dl.vi-reel-metrics {
     margin-top: 12px;
+  }
+  .vi-press-summary .vi-reel-metrics .vi-metric:last-child {
+    grid-column: 1 / -1;
   }
   .vi-press-summary .vi-summary-foot {
     flex-direction: column;

@@ -61,6 +61,10 @@ SITE_URL="https://www.urmichakraborty.com"
 
 > **Note**: Instagram analytics are aggregated via scheduled Supabase Edge Functions (`supabase/functions/`) and served through cached read-only endpoints. No Meta tokens are required on the client or for local frontend work. See [`supabase/contact-setup.md`](supabase/contact-setup.md) and [`components/reels/README.md`](components/reels/README.md) for backend details.
 
+Instagram analytics refresh every 48 hours at 21:30 Asia/Kolkata on alternating UTC epoch days. Story metrics and their collectors have been removed. Historical database migrations and stored observations are retained. Website visits only read saved data from Supabase.
+
+Apply `supabase/migrations/20261127000000_reduce_instagram_sync_frequency.sql` to update an existing project's cron jobs. The standalone `supabase/schedule-instagram-sync.sql` and `supabase/schedule-instagram-stories.sql` scripts apply the same schedule and retirement separately. A daily database timer checks the alternating-day condition; it invokes the Meta worker only every other day, including across month boundaries.
+
 ## Available Scripts
 
 | Script | Purpose |

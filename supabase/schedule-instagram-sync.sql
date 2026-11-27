@@ -1,5 +1,7 @@
 -- Run after the deployed function has published its first verified snapshot.
 -- Supabase Cron uses UTC: 16:00 UTC is 21:30 (9:30 PM) Asia/Kolkata.
+-- The UTC epoch-day guard fetches every 48 hours across month/year boundaries.
+-- Do not use */2 in the day-of-month field: that resets at each month boundary.
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
 
@@ -19,6 +21,7 @@ select cron.schedule(
       )
     ),
     timeout_milliseconds := 60000
-  );
+  )
+  where mod(floor(extract(epoch from now()) / 86400)::bigint, 2) = 0;
   $$
 );
